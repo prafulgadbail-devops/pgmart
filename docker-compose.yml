@@ -1,0 +1,30 @@
+services:
+  frontend:
+    build: ./frontend
+    ports: ["80:80"]
+    depends_on: [gateway-service]
+    restart: unless-stopped
+
+  gateway-service:
+    build: ./services/gateway-service
+    env_file: ./services/gateway-service/.env
+    mem_limit: 512m
+    restart: unless-stopped
+
+  user-service:
+    build: ./services/user-service
+    env_file: ./services/user-service/.env
+    mem_limit: 512m
+    restart: unless-stopped
+
+  catalog-service:
+    build: ./services/catalog-service
+    env_file: ./services/catalog-service/.env
+    mem_limit: 512m
+    restart: unless-stopped
+
+  order-service:
+    build: ./services/order-service
+    env_file: ./services/order-service/.env
+    mem_limit: 512m
+    restart: unless-stopped
