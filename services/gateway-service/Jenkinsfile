@@ -1,0 +1,212 @@
+
+pipeline {
+    agent {
+        label 'build agent'
+    }
+
+    environment {
+        SERVICE_DIR = 'gateway-service'
+
+        SONARQUBE_SERVER = 'SonarQube'
+        SONAR_PROJECT_KEY = 'gateway-service'
+        SONAR_PROJECT_NAME = 'gateway-service'
+
+        DOCKER_IMAGE_NAME = 'gateway-service'
+        DOCKER_IMAGE_TAG = "${BUILD_NUMBER}"
+
+        AWS_REGION = 'ap-south-1'
+        AWS_ACCOUNT_ID = '938145531848'
+        ECR_REPOSITORY = 'gateway-service'
+
+        EKS_CLUSTER_NAME = 'pgmart-cluster'
+        K8S_NAMESPACE = 'pgmart'
+        K8S_MANIFEST_DIR = 'k8s'
+        K8S_DEPLOYMENT_NAME = 'gateway-service'
+        K8S_CONTAINER_NAME = 'gateway-service'
+
+        SLACK_CHANNEL = '#jenkins-alerts'
+        SLACK_CREDENTIAL_ID = 'slack-token'
+    }
+
+    stages {
+        stage('Checkout SCM') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('GitLeaks Scan') {
+            steps {
+                dir("${SERVICE_DIR}") {
+                    sh 'gitleaks git --redact --exit-code 1 .'
+                }
+            }
+        }
+
+        stage('Maven Build') {
+            steps {
+                dir("${SERVICE_DIR}") {
+                    sh 'mvn -B clean verify'
+                }
+            }
+        }
+
+        stage('Trivy FS Scan') {
+            steps {
+                dir("${SERVICE_DIR}") {
+                    sh '''
+                        trivy fs \
+                        --exit-code 1 \
+                        --severity HIGH,CRITICAL \
+                        --format template \
+                        --template "@/usr/local/share/trivy/templates/html.tpl" \
+                        --output trivy-fs-report.html \
+                        .
+                    '''
+                }
+            }
+            post {
+                always {
+                    publishHTML(target: [
+                        allowMissing: true,
+                        alwaysLinkToLastBuild: true,
+                        keepAll: true,
+                        reportDir: "${SERVICE_DIR}",
+                        reportFiles: 'trivy-fs-report.html',
+                        reportName: 'Trivy FS Report'
+                    ])
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                dir("${SERVICE_DIR}") {
+                    withSonarQubeEnv("${SONARQUBE_SERVER}") {
+                        sh '''
+                            mvn -B sonar:sonar \
+                            -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
+                            -Dsonar.projectName=${SONAR_PROJECT_NAME}
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('SonarQube Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Docker Image Build') {
+            steps {
+                dir("${SERVICE_DIR}") {
+                    sh "docker build -t ${DOCKER_IMAGE_NAME}:${DOCKER_IMAGE_TAG} ."
+                }
+            }
+        }
+
+        stage('Trivy Image Scan') {
+            steps {
+                dir("${SERVICE_DIR}") {
+                    sh '''
+                        trivy image \
+                        --exit-code 1 \
+                        --severity HIGH,CRITICAL \
+                        --format template \
+                        --template "@/usr/local/share/trivy/templates/html.tpl" \
+                        --output trivy-image-report.html \
+                        ${DOCKER_IMAGE_NAME}:${DOCKER_IMAGE_TAG}
+                    '''
+                }
+            }
+            post {
+                always {
+                    publishHTML(target: [
+                        allowMissing: true,
+                        alwaysLinkToLastBuild: true,
+                        keepAll: true,
+                        reportDir: "${SERVICE_DIR}",
+                        reportFiles: 'trivy-image-report.html',
+                        reportName: 'Trivy Image Report'
+                    ])
+                }
+            }
+        }
+
+        stage('AWS ECR Login') {
+            steps {
+                sh '''
+                    aws ecr get-login-password \
+                    --region ${AWS_REGION} | \
+                    docker login \
+                    --username AWS \
+                    --password-stdin \
+                    ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com
+                '''
+            }
+        }
+
+        stage('Docker Image Push to ECR') {
+            steps {
+                sh '''
+                    docker tag \
+                    ${DOCKER_IMAGE_NAME}:${DOCKER_IMAGE_TAG} \
+                    ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${DOCKER_IMAGE_TAG}
+
+                    docker push \
+                    ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${DOCKER_IMAGE_TAG}
+                '''
+            }
+        }
+
+        stage('EKS Deployment & Rollout') {
+            steps {
+                sh '''
+                    aws eks update-kubeconfig \
+                    --region ${AWS_REGION} \
+                    --name ${EKS_CLUSTER_NAME}
+
+                    kubectl apply -f ${K8S_MANIFEST_DIR}/ \
+                    -n ${K8S_NAMESPACE}
+
+                    kubectl set image \
+                    deployment/${K8S_DEPLOYMENT_NAME} \
+                    ${K8S_CONTAINER_NAME}=${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${DOCKER_IMAGE_TAG} \
+                    -n ${K8S_NAMESPACE}
+
+                    kubectl rollout status \
+                    deployment/${K8S_DEPLOYMENT_NAME} \
+                    -n ${K8S_NAMESPACE} \
+                    --timeout=300s
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                def status = currentBuild.currentResult
+
+                def message = """
+*User Service Pipeline: ${status}*
+Job: ${env.JOB_NAME}
+Build: #${env.BUILD_NUMBER}
+Details: ${env.BUILD_URL}
+"""
+
+                slackSend(
+                    channel: "${SLACK_CHANNEL}",
+                    color: status == 'SUCCESS' ? 'good' : 'danger',
+                    message: message,
+                    tokenCredentialId: "${SLACK_CREDENTIAL_ID}",
+                    failOnError: false
+                )
+            }
+        }
+    }
+}

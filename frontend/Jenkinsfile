@@ -1,0 +1,147 @@
+
+pipeline {
+    agent {
+        label 'build agent'
+    }
+
+    environment {
+        FRONTEND_DIR = 'frontend'
+        BUILD_OUTPUT_DIR = 'dist'
+
+        SONARQUBE_SERVER = 'SonarQube'
+        SONAR_PROJECT_KEY = 'frontend'
+        SONAR_PROJECT_NAME = 'frontend'
+
+        AWS_REGION = 'ap-south-1'
+        S3_BUCKET = 'pgmart-frontend'
+        CLOUDFRONT_DISTRIBUTION_ID = 'EPALPO7U9SAVT'
+
+        SLACK_CHANNEL = '#jenkins-alerts'
+        SLACK_CREDENTIAL_ID = 'slack-token'
+    }
+
+    stages {
+        stage('Checkout SCM') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('GitLeaks Scan') {
+            steps {
+                dir("${FRONTEND_DIR}") {
+                    sh 'gitleaks git --redact --exit-code 1 .'
+                }
+            }
+        }
+
+        stage('Frontend Build') {
+            steps {
+                dir("${FRONTEND_DIR}") {
+                    sh '''
+                        npm ci
+                        npm run build
+                    '''
+                }
+            }
+        }
+
+        stage('Trivy FS Scan') {
+            steps {
+                dir("${FRONTEND_DIR}") {
+                    sh '''
+                        trivy fs \
+                        --exit-code 1 \
+                        --severity HIGH,CRITICAL \
+                        --format template \
+                        --template "@/usr/local/share/trivy/templates/html.tpl" \
+                        --output trivy-fs-report.html \
+                        .
+                    '''
+                }
+            }
+            post {
+                always {
+                    publishHTML(target: [
+                        allowMissing: true,
+                        alwaysLinkToLastBuild: true,
+                        keepAll: true,
+                        reportDir: "${FRONTEND_DIR}",
+                        reportFiles: 'trivy-fs-report.html',
+                        reportName: 'Trivy FS Report'
+                    ])
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                dir("${FRONTEND_DIR}") {
+                    withSonarQubeEnv("${SONARQUBE_SERVER}") {
+                        sh '''
+                            sonar-scanner \
+                            -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
+                            -Dsonar.projectName=${SONAR_PROJECT_NAME} \
+                            -Dsonar.sources=.
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('SonarQube Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('S3 Deployment') {
+            steps {
+                dir("${FRONTEND_DIR}") {
+                    sh '''
+                        aws s3 sync \
+                        ${BUILD_OUTPUT_DIR}/ \
+                        s3://${S3_BUCKET}/ \
+                        --delete \
+                        --region ${AWS_REGION}
+                    '''
+                }
+            }
+        }
+
+        stage('CloudFront Cache Invalidation') {
+            steps {
+                sh '''
+                    aws cloudfront create-invalidation \
+                    --distribution-id ${CLOUDFRONT_DISTRIBUTION_ID} \
+                    --paths "/*"
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                def status = currentBuild.currentResult
+
+                def message = """
+*Frontend Pipeline: ${status}*
+Job: ${env.JOB_NAME}
+Build: #${env.BUILD_NUMBER}
+Details: ${env.BUILD_URL}
+"""
+
+                slackSend(
+                    channel: "${SLACK_CHANNEL}",
+                    color: status == 'SUCCESS' ? 'good' : 'danger',
+                    message: message,
+                    tokenCredentialId: "${SLACK_CREDENTIAL_ID}",
+                    failOnError: false
+                )
+            }
+        }
+    }
+}
