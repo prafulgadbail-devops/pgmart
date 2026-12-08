@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-service-config
+  namespace: pgmart
+
+data:
+  USER_SERVICE_URL: "http://user-service"
+  CATALOG_SERVICE_URL: "http://catalog-service"
+  ORDER_SERVICE_URL: "http://order-service"
+  PROXY_HOPS: "1"
+  RATE_LIMIT_PER_MINUTE : "300"
+  RATE_LIMIT_AUTH_PER_MINUTE : "30"
+  UPSTREAM_TIMEOUT_SECONDS: "30"
+
+
+---
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: user-service-config
+  namespace: pgmart
+
+data:
+  DB_HOST: "pgmart-db.cxcq2wiokq8x.ap-south-1.rds.amazonaws.com"
+  DB_PORT: "5432"
+  DB_NAME: "userdb"
+  DB_USERNAME: "user_svc"
+  DB_SSLMODE: "require"
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "2"
+  SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "1"
+  JWT_TTL: "24h"
+  SMTP_HOST: "email-smtp.ap-south-1.amazonaws.com"
+  SMTP_PORT: "587"
+  SMTP_AUTH: "true"
+  SMTP_STARTTLS: "true"
+  MAIL_FROM: "prafulgadbail.tech@gmail.com"
+  ADMIN_EMAIL: "admin@pgmart.com"
+  
+
+---
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catalog-service-config
+  namespace: pgmart
+
+data:
+  DB_HOST: "pgmart-db.cxcq2wiokq8x.ap-south-1.rds.amazonaws.com"
+  DB_PORT: "5432"
+  DB_NAME: "catalogdb"
+  DB_USER: "catalog_svc"
+  DB_SSLMODE: "require"
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "2"
+  SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "1"
+  COVERS_BUCKET: "pgmart-media"
+  COVERS_BASE_URL: "https://pgmart.aws.prafulgadbail.online"
+  AWS_REGION: "ap-south-1"
+  
+---
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: order-service-config
+  namespace: pgmart
+
+data:
+  DB_HOST: "pgmart-db.cxcq2wiokq8x.ap-south-1.rds.amazonaws.com"
+  DB_PORT: "5432"
+  DB_NAME: "orderdb"
+  DB_USER: "order_svc"
+  DB_SSLMODE: "require"
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "2"
+  SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "1"
+  CATALOG_URL: "http://catalog-service"
+  STORE_URL: "https://pgmart.aws.prafulgadbail.online"
+  SMTP_HOST: "email-smtp.ap-south-1.amazonaws.com"
+  SMTP_PORT: "587"
+  SMTP_AUTH: "true"
+  SMTP_STARTTLS: "true"
+  MAIL_FROM: "prafulgadbail.tech@gmail.com"
+  RAZORPAY_KEY_ID: ""
