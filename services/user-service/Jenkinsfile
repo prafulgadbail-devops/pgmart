@@ -1,11 +1,11 @@
 
 pipeline {
     agent {
-        label 'build agent'
+        label 'build-agent'
     }
 
     environment {
-        SERVICE_DIR = 'user-service'
+        SERVICE_DIR = 'services/user-service'
 
         SONARQUBE_SERVER = 'SonarQube'
         SONAR_PROJECT_KEY = 'user-service'
@@ -84,7 +84,7 @@ pipeline {
                 dir("${SERVICE_DIR}") {
                     withSonarQubeEnv("${SONARQUBE_SERVER}") {
                         sh '''
-                            mvn -B sonar:sonar \
+                            mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751:sonar \
                             -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
                             -Dsonar.projectName=${SONAR_PROJECT_NAME}
                         '''
@@ -207,6 +207,10 @@ Details: ${env.BUILD_URL}
                     failOnError: false
                 )
             }
+        }
+
+        cleanup {
+            cleanWs()
         }
     }
 }

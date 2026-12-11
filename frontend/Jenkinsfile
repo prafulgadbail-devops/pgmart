@@ -1,7 +1,7 @@
 
 pipeline {
     agent {
-        label 'build agent'
+        label 'build-agent'
     }
 
     environment {
@@ -76,14 +76,18 @@ pipeline {
 
         stage('SonarQube Analysis') {
             steps {
-                dir("${FRONTEND_DIR}") {
-                    withSonarQubeEnv("${SONARQUBE_SERVER}") {
-                        sh '''
-                            sonar-scanner \
-                            -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
-                            -Dsonar.projectName=${SONAR_PROJECT_NAME} \
-                            -Dsonar.sources=.
-                        '''
+                script {
+                    def scannerHome = tool 'SonarScanner'
+
+                    dir("${FRONTEND_DIR}") {
+                        withSonarQubeEnv("${SONARQUBE_SERVER}") {
+                            sh """
+                                ${scannerHome}/bin/sonar-scanner \
+                                -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
+                                -Dsonar.projectName=${SONAR_PROJECT_NAME} \
+                                -Dsonar.sources=.
+                            """
+                        }
                     }
                 }
             }
@@ -142,6 +146,10 @@ Details: ${env.BUILD_URL}
                     failOnError: false
                 )
             }
+        }
+
+        cleanup {
+            cleanWs()
         }
     }
 }
