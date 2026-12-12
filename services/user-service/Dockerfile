@@ -14,6 +14,9 @@ RUN mvn clean package -DskipTests
 # ---------- STAGE 2: RUN JAVA APPLICATION ----------
 FROM eclipse-temurin:21-jre-alpine AS run
 
+# Install the latest Alpine security fixes
+RUN apk upgrade --no-cache
+
 WORKDIR /app
 
 COPY --from=build /app/target/*.jar app.jar
