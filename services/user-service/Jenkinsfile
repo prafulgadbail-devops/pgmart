@@ -113,7 +113,11 @@ pipeline {
             steps {
                 dir("${SERVICE_DIR}") {
                     sh '''
+                        mkdir -p "$HOME/.cache/trivy/tmp" 
+                        export TMPDIR="$HOME/.cache/trivy/tmp"
+
                         trivy image \
+                        --cache-dir "$HOME/.cache/trivy" \
                         --exit-code 1 \
                         --severity HIGH,CRITICAL \
                         --format template \
