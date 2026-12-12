@@ -16,7 +16,7 @@ pipeline {
 
         AWS_REGION = 'ap-south-1'
         AWS_ACCOUNT_ID = '938145531848'
-        ECR_REPOSITORY = 'order-service'
+        ECR_REPOSITORY = 'pgmart/order-service'
 
         EKS_CLUSTER_NAME = 'pgmart-cluster'
         K8S_NAMESPACE = 'pgmart'
@@ -214,7 +214,7 @@ Details: ${env.BUILD_URL}
         }
 
         cleanup {
-            cleanWs()
+            cleanWs(deleteDirs: true, patterns: [[pattern: '.git/**', type: 'EXCLUDE']])
         }
     }
 }

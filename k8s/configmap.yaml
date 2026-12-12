@@ -55,7 +55,7 @@ data:
   DB_SSLMODE: "require"
   SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "2"
   SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "1"
-  COVERS_BUCKET: "pgmart-media"
+  COVERS_BUCKET: "pgmart-media-938145531848"
   COVERS_BASE_URL: "https://pgmart.aws.prafulgadbail.online"
   AWS_REGION: "ap-south-1"
   
