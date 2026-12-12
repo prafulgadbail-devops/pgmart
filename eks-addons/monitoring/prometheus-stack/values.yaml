@@ -1,0 +1,31 @@
+grafana:
+  grafana.ini:
+    server:
+      root_url: "%(protocol)s://%(domain)s/grafana/"
+      serve_from_sub_path: true
+  ingress:
+    enabled: true
+    ingressClassName: alb
+    annotations:
+      # App ke Ingress me bhi scheme internet-facing aur yehi group.name hona chahiye
+      alb.ingress.kubernetes.io/scheme: internet-facing
+      alb.ingress.kubernetes.io/target-type: ip
+      alb.ingress.kubernetes.io/group.name: pgmart-shared-alb
+      alb.ingress.kubernetes.io/group.order: '20'
+      alb.ingress.kubernetes.io/healthcheck-path: /api/health
+    path: /grafana
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      access: proxy
+      url: http://loki.monitoring.svc.cluster.local:3100
+
+# EKS me control-plane metrics reachable nahi hote, isliye band
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
