@@ -28,7 +28,7 @@ spec:
     spec:
       containers:
         - name: gateway-service
-          image: 938145531848.dkr.ecr.ap-south-1.amazonaws.com/pgmart/gateway-service:${BUILD_NUMBER}
+          image: 938145531848.dkr.ecr.ap-south-1.amazonaws.com/pgmart/gateway-service:latest
           imagePullPolicy: Always
 
           ports:
@@ -109,7 +109,7 @@ spec:
     spec:
       containers:
         - name: user-service
-          image: 938145531848.dkr.ecr.ap-south-1.amazonaws.com/pgmart/user-service:${BUILD_NUMBER}
+          image: 938145531848.dkr.ecr.ap-south-1.amazonaws.com/pgmart/user-service:latest
           imagePullPolicy: Always
 
           ports:
@@ -197,7 +197,7 @@ spec:
     spec:
       containers:
         - name: catalog-service
-          image: 938145531848.dkr.ecr.ap-south-1.amazonaws.com/pgmart/catalog-service:${BUILD_NUMBER}
+          image: 938145531848.dkr.ecr.ap-south-1.amazonaws.com/pgmart/catalog-service:latest
           imagePullPolicy: Always
 
           ports:
@@ -283,7 +283,7 @@ spec:
     spec:
       containers:
         - name: order-service
-          image: 938145531848.dkr.ecr.ap-south-1.amazonaws.com/pgmart/order-service:${BUILD_NUMBER}
+          image: 938145531848.dkr.ecr.ap-south-1.amazonaws.com/pgmart/order-service:latest
           imagePullPolicy: Always
 
           ports:
