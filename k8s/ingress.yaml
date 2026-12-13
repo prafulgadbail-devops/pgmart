@@ -7,13 +7,11 @@ metadata:
   annotations:
     alb.ingress.kubernetes.io/scheme: internet-facing 
     alb.ingress.kubernetes.io/target-type: ip
-    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
     alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:ap-south-1:938145531848:certificate/1c397a10-0041-4c87-b2f4-adf8a48e3761
-    alb.ingress.kubernetes.io/ssl-redirect: '443'
     alb.ingress.kubernetes.io/healthcheck-path: /actuator/health/readiness
     alb.ingress.kubernetes.io/success-codes: '200'
-    alb.ingress.kubernetes.io/group.name: pgmart-shared-alb
-    alb.ingress.kubernetes.io/group.order: '10'
+    alb.ingress.kubernetes.io/security-groups: sg-xxxxxxxxxxxxxxxxx
 spec:
   ingressClassName: alb
   rules:

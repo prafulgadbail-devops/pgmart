@@ -1,7 +1,6 @@
 # Local settings and secrets
 .env
 *.pem
-k8s/secret.yaml
 
 # Build output
 target/

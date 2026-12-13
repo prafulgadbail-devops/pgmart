@@ -83,6 +83,8 @@ kind: Deployment
 metadata:
   name: user-service
   namespace: pgmart
+  annotations:
+    reloader.stakater.com/auto: "true"
   labels:
     app: user-service
 
@@ -166,6 +168,8 @@ kind: Deployment
 metadata:
   name: catalog-service
   namespace: pgmart
+  annotations:
+    reloader.stakater.com/auto: "true"
   labels:
     app: catalog-service
 
@@ -186,6 +190,9 @@ spec:
     metadata:
       labels:
         app: catalog-service
+
+    spec:
+      serviceAccountName: catalog-service
 
     spec:
       containers:
@@ -250,6 +257,8 @@ kind: Deployment
 metadata:
   name: order-service
   namespace: pgmart
+  annotations:
+    reloader.stakater.com/auto: "true"
   labels:
     app: order-service
 

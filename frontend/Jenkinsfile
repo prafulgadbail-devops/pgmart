@@ -13,8 +13,8 @@ pipeline {
         SONAR_PROJECT_NAME = 'frontend'
 
         AWS_REGION = 'ap-south-1'
-        S3_BUCKET = 'pgmart-frontend-938145531848'
-        CLOUDFRONT_DISTRIBUTION_ID = 'E2VLHXKC5TN5G3'
+        S3_BUCKET = 'pgmart-frontend'
+        CLOUDFRONT_DISTRIBUTION_ID = ''
 
         SLACK_CHANNEL = '#jenkins-alerts'
         SLACK_CREDENTIAL_ID = 'slack-token'
@@ -146,10 +146,6 @@ Details: ${env.BUILD_URL}
                     failOnError: false
                 )
             }
-        }
-
-        cleanup {
-            cleanWs(deleteDirs: true, patterns: [[pattern: '.git/**', type: 'EXCLUDE']])
         }
     }
 }
