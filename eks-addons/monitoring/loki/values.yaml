@@ -15,10 +15,6 @@ loki:
           period: 24h
   storage:
     type: s3
-    bucketNames:
-      chunks: pgmart-eks-logs-938145531848
-      ruler: pgmart-eks-logs-938145531848
-      admin: pgmart-eks-logs-938145531848
     s3:
       region: ap-south-1
 
@@ -33,7 +29,7 @@ serviceAccount:
   create: true
   name: loki
 
-# Single binary mode: baaki components band
+#
 backend:
   replicas: 0
 read:
@@ -61,7 +57,7 @@ bloomGateway:
 bloomPlanner:
   replicas: 0
 
-# Bhaari / unused components band (4 GiB nodes pe chalte nahi)
+# 
 chunksCache:
   enabled: false
 resultsCache:

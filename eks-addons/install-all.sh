@@ -1,34 +1,23 @@
 #!/bin/bash
 set -euo pipefail
+cd "$(dirname "$0")"
+source ./common.sh
 
-echo "[INFO] Creating namespaces..."
+echo "[CHECK] cluster, ALB security group, logs bucket, certificate"
+aws eks update-kubeconfig --region "$AWS_REGION" --name "$CLUSTER_NAME"
+kubectl get nodes
+SG=$(aws ec2 describe-security-groups --region "$AWS_REGION" \
+  --filters Name=group-name,Values="$ALB_SG" --query 'SecurityGroups[0].GroupId' --output text)
+[ "$SG" != "None" ] || { echo "[ERROR] security group $ALB_SG not found (run terraform)"; exit 1; }
+aws s3api head-bucket --bucket "$LOKI_BUCKET" >/dev/null || { echo "[ERROR] bucket $LOKI_BUCKET not found"; exit 1; }
+[ "$(cert_arn)" != "None" ] || { echo "[ERROR] no ACM certificate for $DOMAIN"; exit 1; }
+
 kubectl apply -f namespaces/namespaces.yaml
 
-echo "[INFO] Installing EBS CSI Driver..."
-bash ebs-csi-driver/install.sh
-
-echo "[INFO] Installing AWS Load Balancer Controller..."
-bash aws-load-balancer-controller/install.sh
-
-echo "[INFO] Installing Metrics Server..."
-bash metrics-server/install.sh
-
-echo "[INFO] Installing External Secrets Operator..."
-bash external-secrets/install.sh
-
-echo "[INFO] Installing Reloader..."
-bash reloader/install.sh
-
-echo "[INFO] Installing Cluster Autoscaler..."
-bash cluster-autoscaler/install.sh
-
-echo "[INFO] Installing Prometheus Stack..."
-bash monitoring/prometheus-stack/install.sh
-
-echo "[INFO] Installing Loki..."
-bash monitoring/loki/install.sh
-
-echo "[INFO] Installing Alloy..."
-bash monitoring/alloy/install.sh
+for addon in ebs-csi-driver aws-load-balancer-controller metrics-server external-secrets \
+             reloader cluster-autoscaler monitoring/prometheus-stack monitoring/loki monitoring/alloy; do
+  echo "[INFO] Installing $addon..."
+  bash "$addon/install.sh"
+done
 
 echo "[INFO] All addons installed successfully."

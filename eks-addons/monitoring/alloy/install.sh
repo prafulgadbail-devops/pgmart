@@ -1,13 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+source "$(dirname "$0")/../../common.sh"
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-
-helm repo add grafana https://grafana.github.io/helm-charts
-helm repo update
-
-helm upgrade --install alloy grafana/alloy \
-  --version 1.16.1 \
-  --namespace monitoring \
-  -f "$SCRIPT_DIR/values.yaml" \
-  --wait --timeout 10m
+install alloy alloy https://grafana.github.io/helm-charts 1.16.1 monitoring \
+  -f "$ADDONS_DIR/monitoring/alloy/values.yaml"

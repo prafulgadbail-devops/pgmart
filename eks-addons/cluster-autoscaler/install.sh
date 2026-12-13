@@ -1,16 +1,12 @@
 #!/bin/bash
 set -euo pipefail
+source "$(dirname "$0")/../common.sh"
 
-helm repo add autoscaler https://kubernetes.github.io/autoscaler
-helm repo update
-
-helm upgrade --install cluster-autoscaler autoscaler/cluster-autoscaler \
-  --version 9.61.0 \
-  --namespace kube-system \
-  --set autoDiscovery.clusterName=pgmart-cluster \
-  --set awsRegion=ap-south-1 \
+install cluster-autoscaler cluster-autoscaler \
+  https://kubernetes.github.io/autoscaler 9.61.0 kube-system \
+  --set autoDiscovery.clusterName="$CLUSTER_NAME" \
+  --set awsRegion="$AWS_REGION" \
   --set rbac.serviceAccount.create=true \
   --set rbac.serviceAccount.name=cluster-autoscaler \
   --set extraArgs.balance-similar-node-groups=true \
-  --set extraArgs.skip-nodes-with-system-pods=false \
-  --wait --timeout 10m
+  --set extraArgs.skip-nodes-with-system-pods=false

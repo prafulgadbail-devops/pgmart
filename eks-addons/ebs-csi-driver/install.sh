@@ -1,19 +1,13 @@
 #!/bin/bash
 set -euo pipefail
+source "$(dirname "$0")/../common.sh"
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-
-helm repo add aws-ebs-csi-driver https://kubernetes-sigs.github.io/aws-ebs-csi-driver
-helm repo update
-
-helm upgrade --install aws-ebs-csi-driver aws-ebs-csi-driver/aws-ebs-csi-driver \
-  --version 2.70.0 \
-  --namespace kube-system \
+install aws-ebs-csi-driver aws-ebs-csi-driver \
+  https://kubernetes-sigs.github.io/aws-ebs-csi-driver 2.70.0 kube-system \
   --set controller.serviceAccount.create=true \
-  --set controller.serviceAccount.name=ebs-csi-controller-sa \
-  --wait --timeout 10m
+  --set controller.serviceAccount.name=ebs-csi-controller-sa
 
-# gp2 default hatao, gp3 default banao
+# gp3 becomes the default storage class instead of gp2
 kubectl patch storageclass gp2 \
   -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"false"}}}' || true
-kubectl apply -f "$SCRIPT_DIR/storageclass.yaml"
+kubectl apply -f "$ADDONS_DIR/ebs-csi-driver/storageclass.yaml"
