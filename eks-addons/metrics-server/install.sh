@@ -1,6 +1,10 @@
 #!/bin/bash
 set -euo pipefail
-source "$(dirname "$0")/../common.sh"
 
-install metrics-server metrics-server \
-  https://kubernetes-sigs.github.io/metrics-server/ 3.14.0 kube-system
+helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server/
+helm repo update
+
+helm upgrade --install metrics-server metrics-server/metrics-server \
+  --version 3.14.0 \
+  --namespace kube-system \
+  --wait --timeout 10m

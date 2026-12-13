@@ -1,7 +1,11 @@
 #!/bin/bash
 set -euo pipefail
-source "$(dirname "$0")/../common.sh"
 
-install reloader reloader \
-  https://stakater.github.io/stakater-charts 2.2.20 kube-system \
-  --set reloader.watchGlobally=true
+helm repo add stakater https://stakater.github.io/stakater-charts
+helm repo update
+
+helm upgrade --install reloader stakater/reloader \
+  --version 2.2.20 \
+  --namespace kube-system \
+  --set reloader.watchGlobally=true \
+  --wait --timeout 10m

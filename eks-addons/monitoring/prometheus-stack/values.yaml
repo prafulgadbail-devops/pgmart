@@ -1,6 +1,7 @@
 grafana:
   grafana.ini:
     server:
+      root_url: "%(protocol)s://%(domain)s/grafana/"
       serve_from_sub_path: true
   ingress:
     enabled: true
@@ -8,10 +9,6 @@ grafana:
     annotations:
       alb.ingress.kubernetes.io/scheme: internet-facing
       alb.ingress.kubernetes.io/target-type: ip
-      alb.ingress.kubernetes.io/group.name: pgmart-shared-alb
-      alb.ingress.kubernetes.io/group.order: "20"
-      alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
-      alb.ingress.kubernetes.io/manage-backend-security-group-rules: "true"
       alb.ingress.kubernetes.io/healthcheck-path: /api/health
     path: /grafana
   additionalDataSources:
@@ -20,7 +17,7 @@ grafana:
       access: proxy
       url: http://loki.monitoring.svc.cluster.local:3100
 
-# Not reachable on EKS (managed by AWS)
+
 kubeControllerManager:
   enabled: false
 kubeScheduler:

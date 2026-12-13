@@ -1,15 +1,15 @@
 #!/bin/bash
 set -euo pipefail
-source "$(dirname "$0")/../common.sh"
 
-# VPC ID comes from the cluster, so a new VPC needs no edit
-VPC_ID=$(aws eks describe-cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" \
-  --query 'cluster.resourcesVpcConfig.vpcId' --output text)
+helm repo add eks https://aws.github.io/eks-charts
+helm repo update
 
-install aws-load-balancer-controller aws-load-balancer-controller \
-  https://aws.github.io/eks-charts 3.7.1 kube-system \
-  --set clusterName="$CLUSTER_NAME" \
-  --set region="$AWS_REGION" \
-  --set vpcId="$VPC_ID" \
+helm upgrade --install aws-load-balancer-controller eks/aws-load-balancer-controller \
+  --version 3.7.1 \
+  --namespace kube-system \
+  --set clusterName=pgmart-cluster \
+  --set region=ap-south-1 \
+  --set vpcId=vpc-00727674f2526b82f \
   --set serviceAccount.create=true \
-  --set serviceAccount.name=aws-load-balancer-controller
+  --set serviceAccount.name=aws-load-balancer-controller \
+  --wait --timeout 10m
