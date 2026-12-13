@@ -177,10 +177,9 @@ pipeline {
                     kubectl apply -f ${K8S_MANIFEST_DIR}/ \
                     -n ${K8S_NAMESPACE}
 
-                    kubectl set image \
-                    deployment/${K8S_DEPLOYMENT_NAME} \
-                    ${K8S_CONTAINER_NAME}=${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${DOCKER_IMAGE_TAG} \
-                    -n ${K8S_NAMESPACE}
+                    sed "s|IMAGE_PLACEHOLDER|${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${DOCKER_IMAGE_TAG}|" \
+                    ${K8S_MANIFEST_DIR}/deployments/${K8S_DEPLOYMENT_NAME}.yaml \
+                    | kubectl apply -n ${K8S_NAMESPACE} -f -
 
                     kubectl rollout status \
                     deployment/${K8S_DEPLOYMENT_NAME} \
