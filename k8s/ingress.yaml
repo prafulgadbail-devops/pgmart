@@ -13,6 +13,7 @@ metadata:
     alb.ingress.kubernetes.io/healthcheck-path: /actuator/health/readiness
     alb.ingress.kubernetes.io/success-codes: '200'
     alb.ingress.kubernetes.io/security-groups: sg-05ca6103be2c0baa3
+    alb.ingress.kubernetes.io/manage-backend-security-group-rules: "true"
 spec:
   ingressClassName: alb
   rules:
