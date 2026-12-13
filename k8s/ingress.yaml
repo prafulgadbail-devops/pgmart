@@ -5,13 +5,14 @@ metadata:
   name: pgmart-ingress
   namespace: pgmart
   annotations:
-    alb.ingress.kubernetes.io/scheme: internet-facing 
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/load-balancer-name: pgmart-alb 
     alb.ingress.kubernetes.io/target-type: ip
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
     alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:ap-south-1:938145531848:certificate/1c397a10-0041-4c87-b2f4-adf8a48e3761
     alb.ingress.kubernetes.io/healthcheck-path: /actuator/health/readiness
     alb.ingress.kubernetes.io/success-codes: '200'
-    alb.ingress.kubernetes.io/security-groups: sg-xxxxxxxxxxxxxxxxx
+    alb.ingress.kubernetes.io/security-groups: sg-05ca6103be2c0baa3
 spec:
   ingressClassName: alb
   rules:
