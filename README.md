@@ -27,6 +27,10 @@
   <img alt="DevSecOps" src="https://img.shields.io/badge/DevSecOps-SonarQube%20%C2%B7%20Trivy%20%C2%B7%20Gitleaks-1F2937">
 </p>
 
+<p align="center">
+  <a href="https://github.com/prafulgadbail-devops/terraform-aws-infra/tree/main/projects/pgmart"><img src="docs/terraform-banner.svg" alt="Terraform code for this infrastructure" width="800"></a>
+</p>
+
 ## Architecture
 
 ![PGMart on AWS](docs/architecture.svg)
@@ -88,6 +92,10 @@
 - Real secrets are not in Git. `k8s/secret.yaml` is git-ignored and `k8s/secret.example.yaml` is the template.
 
 ## Deployment proof
+
+<p align="center">
+  <img src="docs/proof-banner.svg" alt="Click any section below to open the screenshots" width="800">
+</p>
 
 Screenshots from the live deployment at **pgmart.aws.prafulgadbail.online**. Click a section to open it.
 

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="96" viewBox="0 0 800 96" role="img" aria-label="Deployment proof: real screenshots">
+  <style>
+    text { font-family: -apple-system, Segoe UI, Helvetica, Arial, sans-serif; }
+    .glow { animation: glow 1.8s ease-in-out infinite; }
+    .move { animation: move 1s ease-in-out infinite; }
+    .shine { animation: shine 3s linear infinite; }
+    @keyframes glow { 0%, 100% { stroke-opacity: .25; } 50% { stroke-opacity: 1; } }
+    @keyframes move { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(0, 5px); } }
+    @keyframes shine { 0% { transform: translateX(-200px); } 100% { transform: translateX(900px); } }
+  </style>
+  <clipPath id="box"><rect x="4" y="4" width="792" height="88" rx="14"/></clipPath>
+  <rect x="4" y="4" width="792" height="88" rx="14" fill="#0d1117"/>
+  <g clip-path="url(#box)"><rect class="shine" y="0" width="120" height="96" fill="#ffffff" opacity=".06"/></g>
+  <rect class="glow" x="4" y="4" width="792" height="88" rx="14" fill="none" stroke="#FF9900" stroke-width="4"/>
+  <text x="32" y="44" font-size="22" font-weight="700" fill="#ffffff">Deployment proof: real screenshots</text>
+  <text x="32" y="70" font-size="15" fill="#9da7b3">Click any section below to open it</text>
+  <rect x="582" y="28" width="186" height="40" rx="20" fill="#FF9900"/>
+  <text x="658" y="53" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">Open below</text>
+  <path class="move" d="M733 40 v16 m-7 -7 l7 7 l7 -7" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
