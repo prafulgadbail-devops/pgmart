@@ -8,10 +8,10 @@
 </p>
 
 <p align="center">
-  <a href="https://pgmart.aws.prafulgadbail.online"><b>Live demo</b></a> ·
   <a href="#architecture">Architecture</a> ·
-  <a href="#deployment-proof">Deployment proof</a> ·
-  <a href="#kubernetes">Kubernetes</a>
+  <a href="#platform-on-eks">Platform</a> ·
+  <a href="#security">Security</a> ·
+  <a href="#deployment-proof">Deployment proof</a>
 </p>
 
 <p align="center">
@@ -24,6 +24,12 @@
   <img alt="Amazon CloudFront" src="https://img.shields.io/badge/Amazon-CloudFront-8C4FFF">
   <img alt="Docker" src="https://img.shields.io/badge/Docker-containers-2496ED">
   <img alt="Jenkins" src="https://img.shields.io/badge/Jenkins-CI%2FCD-D24939">
+  <img alt="Terraform" src="https://img.shields.io/badge/Terraform-IaC-7B42BC?logo=terraform&logoColor=white">
+  <img alt="AWS Secrets Manager" src="https://img.shields.io/badge/AWS-Secrets%20Manager-DD344C">
+  <img alt="Helm" src="https://img.shields.io/badge/Helm-add--ons-0F1689?logo=helm&logoColor=white">
+  <img alt="Prometheus" src="https://img.shields.io/badge/Prometheus-metrics-E6522C?logo=prometheus&logoColor=white">
+  <img alt="Grafana" src="https://img.shields.io/badge/Grafana-dashboards-F46800?logo=grafana&logoColor=white">
+  <img alt="Loki" src="https://img.shields.io/badge/Loki-logs-F5A800?logo=grafana&logoColor=white">
   <img alt="DevSecOps" src="https://img.shields.io/badge/DevSecOps-SonarQube%20%C2%B7%20Trivy%20%C2%B7%20Gitleaks-1F2937">
 </p>
 
@@ -39,14 +45,49 @@
 
 1. The browser opens `pgmart.aws.prafulgadbail.online`. Route 53 points the name to CloudFront, and an ACM certificate (issued in `us-east-1`) secures it.
 2. CloudFront has two origins. The default behaviour (`/*`) serves the React build from the **S3 frontend bucket**. The `/api/*` behaviour goes to the **public ALB**.
-3. The **public ALB** sits in public subnets, and its security group accepts traffic only from CloudFront. It forwards to **gateway-service** on Amazon EKS (private subnets). The gateway is the single entry point: it routes to the services, rate-limits, and blocks `/internal`.
+3. The **public ALB** sits in public subnets, and its security group accepts traffic only from CloudFront. It forwards to **gateway-service** on Amazon EKS. The gateway is the single entry point: it routes to the services, rate-limits, and blocks `/internal`.
 4. Each service has its own database (`userdb`, `catalogdb`, `orderdb`) on **RDS PostgreSQL**.
 5. **user-service** and **order-service** send mail through Amazon SES. **order-service** talks to Razorpay for payments and refunds.
 6. Admin cover uploads go straight to the **S3 media bucket** with a signed URL. **catalog-service** signs the URL using EKS Pod Identity, and CloudFront serves the images from `/covers/*`.
+7. Passwords and keys live in **AWS Secrets Manager**. **External Secrets Operator** copies them into Kubernetes Secrets, and **Reloader** restarts the pods when they change.
 
 ## CI/CD
 
 ![PGMart CI/CD](docs/cicd.svg)
+
+## Platform on EKS
+
+Add-ons are installed with Helm by the scripts in [`eks-addons/`](eks-addons), with pinned chart versions.
+
+| Add-on | What it does here | Chart |
+|---|---|---|
+| **AWS Load Balancer Controller** | Creates the ALB from the Ingress | 3.7.1 |
+| **External Secrets Operator** | Syncs AWS Secrets Manager into Kubernetes Secrets | 2.15.0 |
+| **Reloader** | Restarts pods when a ConfigMap or Secret changes | 2.2.20 |
+| **Cluster Autoscaler** | Adds and removes worker nodes | 9.61.0 |
+| **Metrics Server** | CPU and memory metrics for the Horizontal Pod Autoscaler | 3.14.0 |
+| **EBS CSI Driver** | Encrypted `gp3` volumes | 2.70.0 |
+| **kube-prometheus-stack** | Prometheus metrics and Grafana dashboards | 96.2.1 |
+| **Loki** | Log storage in Amazon S3 | 7.7.0 |
+| **Alloy** | Collects pod logs and sends them to Loki | 1.16.1 |
+
+<details>
+<summary><b>🔑 IAM roles and EKS Pod Identity</b> &nbsp;·&nbsp; one role per service account, no access keys in pods</summary>
+
+<br>
+
+| Service account | IAM role | Permission |
+|---|---|---|
+| `catalog-service` | `pgmart-eks-catalog-role` | `s3:PutObject` on the media bucket |
+| `external-secrets` | `pgmart-eks-eso-role` | Read `pgmart/*` secrets and the RDS master secret |
+| `loki` | `pgmart-eks-loki-role` | List, read, write and delete in the logs bucket |
+| `aws-load-balancer-controller` | `shared-eks-alb-controller-role` | AWS Load Balancer Controller policy |
+| `ebs-csi-controller-sa` | `shared-eks-ebs-csi-role` | `AmazonEBSCSIDriverPolicy` |
+| `cluster-autoscaler` | `shared-eks-cluster-autoscaler-role` | Describe and scale the node group |
+
+Roles and Pod Identity associations are created with [Terraform](https://github.com/prafulgadbail-devops/terraform-aws-infra/tree/main/projects).
+
+</details>
 
 ## Services
 
@@ -60,13 +101,14 @@
 
 ## DevOps highlights
 
-- **Containers:** every service and the frontend has its own `Dockerfile`.
-- **CI:** each service and the frontend has its own `Jenkinsfile`, with SonarQube, Trivy and Gitleaks checks.
-- **Kubernetes:** namespace, ConfigMap and Secret kept apart, deployments, services, a Horizontal Pod Autoscaler and an ALB ingress.
-- **Health checks:** the services expose liveness and readiness health groups.
-- **Database migrations:** versioned with Flyway and applied when a service starts, one database per service.
-- **Static frontend:** the React build is served from S3 behind CloudFront, on the same domain as the API.
-- **Keyless AWS access:** EKS Pod Identity instead of stored access keys.
+- **Infrastructure as code:** EKS, RDS, ECR, S3, IAM, CloudFront and Route 53 with Terraform, remote state in S3.
+- **CI/CD:** a `Jenkinsfile` per service and for the frontend: Gitleaks, build and test, Trivy, SonarQube quality gate, deploy, Slack notification.
+- **Images:** one immutable ECR tag per build, scanned by Trivy before the push.
+- **Zero-downtime rollouts:** rolling updates with `maxUnavailable: 0`, plus startup, liveness and readiness probes.
+- **Scaling:** Horizontal Pod Autoscaler for pods, Cluster Autoscaler for nodes.
+- **Configuration and secrets:** ConfigMaps for settings, AWS Secrets Manager for secrets, Reloader to pick up changes.
+- **Observability:** metrics in Prometheus and Grafana, logs through Alloy into Loki.
+- **Database migrations:** versioned with Flyway, one database per service.
 - **Tests:** unit tests in all four services and in the frontend.
 
 ## Tech stack
@@ -76,20 +118,27 @@
 | Backend | Java 21, Spring Boot, Flyway migrations |
 | Frontend | React, TypeScript, Vite |
 | Database | PostgreSQL on Amazon RDS |
+| Infrastructure | Terraform, Helm |
 | Containers and compute | Docker, Amazon EKS, Horizontal Pod Autoscaler |
 | Edge and storage | Route 53, ACM, CloudFront, S3 |
 | Integrations | Razorpay (payments), Amazon SES (email) |
+| Secrets and identity | AWS Secrets Manager, External Secrets Operator, IAM, EKS Pod Identity |
+| Observability | Prometheus, Grafana, Loki, Alloy |
 | Quality and security | Jenkins, SonarQube, Trivy, Gitleaks |
 
 ## Security
 
-- Only CloudFront and the ALB face the internet. The EKS pods and the database run in private subnets.
-- The ALB security group allows inbound traffic only from CloudFront (the AWS managed prefix list), so the ALB address cannot be used directly.
-- `gateway-service` rate-limits requests and blocks `/internal` routes.
-- RDS is not publicly accessible. Its security group allows port 5432 only from the EKS security group.
-- `catalog-service` signs upload URLs with EKS Pod Identity, so the pods hold no static AWS keys.
-- HTTPS everywhere, with ACM certificates on CloudFront and the ALB.
-- Real secrets are not in Git. `k8s/secret.yaml` is git-ignored and `k8s/secret.example.yaml` is the template.
+| Area | What is in place |
+|---|---|
+| **Edge** | HTTPS with ACM certificates on CloudFront and the ALB |
+| **ALB** | Security group accepts traffic only from the CloudFront prefix list |
+| **Cluster** | Private EKS API endpoint, deployments run from the Jenkins server; IMDSv2 required on nodes |
+| **Database** | RDS in private subnets, port 5432 open only to the EKS nodes and the Jenkins server |
+| **AWS access** | EKS Pod Identity, one IAM role per service account |
+| **Secrets** | AWS Secrets Manager with External Secrets Operator, no secret values in Git |
+| **Application** | `gateway-service` rate-limits requests and blocks `/internal` routes |
+| **Pipeline** | Gitleaks, Trivy and the SonarQube quality gate stop a bad build |
+| **Storage** | S3 buckets are private; CloudFront reads through Origin Access Control |
 
 ## Deployment proof
 
@@ -97,7 +146,7 @@
   <img src="docs/proof-banner.svg" alt="Click any section below to open the screenshots" width="800">
 </p>
 
-Screenshots from the live deployment at **pgmart.aws.prafulgadbail.online**. Click a section to open it.
+Screenshots from the deployment on AWS. Click a section to open it.
 
 <details>
 <summary><b>🌐 1 · Live application</b> &nbsp;·&nbsp; the store running on the custom domain</summary>
@@ -301,8 +350,10 @@ Manifests live in [`k8s/`](k8s):
 |---|---|
 | `namespace.yaml` | The `pgmart` namespace |
 | `configmap.yaml` | Non-secret settings for the services |
-| `secret.example.yaml` | Template for the secret. Copy it to `secret.yaml` and fill in real values. `secret.yaml` is git-ignored |
-| `deployment.yaml` | The four backend deployments |
+| `secret-store.yaml` | Connects External Secrets Operator to AWS Secrets Manager |
+| `externalsecret.yaml` | Which keys each service gets |
+| `serviceaccount.yaml` | Service account for `catalog-service` (Pod Identity) |
+| `deployments/` | One deployment per service, so each pipeline updates only its own |
 | `service.yaml` | ClusterIP services (port 80 to container port 8080) |
 | `hpa.yaml` | Horizontal Pod Autoscaler |
 | `ingress.yaml` | ALB ingress for `/api/*` |
@@ -317,7 +368,8 @@ Manifests live in [`k8s/`](k8s):
 │   ├── catalog-service/     # books, stock, cover uploads
 │   └── order-service/       # orders, payments, emails
 ├── frontend/                # React + Vite store and admin console
-├── k8s/                     # Kubernetes manifests (secret.example.yaml is the template)
+├── k8s/                     # Kubernetes manifests
+├── eks-addons/              # Helm install scripts for cluster add-ons
 ├── docs/
 │   ├── architecture.svg
 │   ├── cicd.svg
