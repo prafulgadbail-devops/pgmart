@@ -380,4 +380,6 @@ Manifests live in [`k8s/`](k8s):
 
 ---
 
-Designed and built by [Praful Gadbail](https://github.com/prafulgadbail-devops).
+<p align="center">
+  <a href="https://github.com/prafulgadbail-devops"><img src="docs/footer-banner.svg" alt="Designed and built by Praful Gadbail, DevOps Engineer" width="100%"></a>
+</p>
