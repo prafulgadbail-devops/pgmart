@@ -14,7 +14,7 @@ pipeline {
 
         AWS_REGION = 'ap-south-1'
         S3_BUCKET = 'pgmart-frontend'
-        CLOUDFRONT_DISTRIBUTION_ID = 'E3GC1FXNBIYSHQ'
+        DOMAIN_NAME = 'pgmart.aws.prafulgadbail.online'
 
         SLACK_CHANNEL = '#jenkins-alerts'
         SLACK_CREDENTIAL_ID = 'slack-token'
@@ -118,8 +118,12 @@ pipeline {
         stage('CloudFront Cache Invalidation') {
             steps {
                 sh '''
+                    DISTRIBUTION_ID=$(aws cloudfront list-distributions \
+                    --query "DistributionList.Items[?Aliases.Items && contains(Aliases.Items, '${DOMAIN_NAME}')].Id | [0]" \
+                    --output text)
+
                     aws cloudfront create-invalidation \
-                    --distribution-id ${CLOUDFRONT_DISTRIBUTION_ID} \
+                    --distribution-id "$DISTRIBUTION_ID" \
                     --paths "/*"
                 '''
             }
